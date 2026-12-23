@@ -149,11 +149,12 @@ add_filter('elementor/atomic-widgets/styles/schema', function (array $schema) {
 
 // Enqueue script in Elementor Editor for V4 React control replacement
 add_action('elementor/editor/after_enqueue_scripts', function () {
-    if (class_exists('\Elementor\Modules\AtomicWidgets\Module') && \Elementor\Modules\AtomicWidgets\Module::is_active()) {
+    if (defined('PERSIAN_ELEMENTOR_VERSION') && class_exists('\Elementor\Modules\AtomicWidgets\Module') && \Elementor\Modules\AtomicWidgets\Module::is_active()) {
+        $deps = wp_script_is('elementor-editor', 'registered') ? ['elementor-editor'] : [];
         wp_enqueue_script(
             'persian-elementor-atomic-typography',
             PERSIAN_ELEMENTOR_URL . 'assets/js/atomic-typography.js',
-            ['elementor-editor'],
+            $deps,
             PERSIAN_ELEMENTOR_VERSION,
             true
         );

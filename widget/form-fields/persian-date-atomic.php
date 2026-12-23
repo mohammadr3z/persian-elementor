@@ -50,7 +50,6 @@ class Persian_Date_Picker extends Atomic_Widget_Base {
 		parent::__construct( $data, $args );
 		add_action( 'wp_enqueue_scripts', [ $this, 'register_assets' ] );
 		add_action( 'elementor/editor/after_enqueue_scripts', [ $this, 'enqueue_assets' ] );
-		add_action( 'elementor/preview/enqueue_styles', [ $this, 'enqueue_assets' ] );
 		add_action( 'elementor/frontend/after_enqueue_scripts', [ $this, 'enqueue_assets' ] );
 	}
 

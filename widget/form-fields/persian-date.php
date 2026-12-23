@@ -18,7 +18,6 @@ class Persian_Date_Field extends Field_Base
         add_action('elementor/preview/init', [$this, 'editor_preview_footer']);
         add_action('wp_enqueue_scripts', [$this, 'register_assets']);
         add_action('elementor/editor/after_enqueue_scripts', [$this, 'enqueue_assets']);
-        add_action('elementor/preview/enqueue_styles', [$this, 'enqueue_assets']);
         add_action('elementor/frontend/after_enqueue_scripts', [$this, 'enqueue_assets']);
     }
 

@@ -23,7 +23,10 @@ class PersianElementorCore
         'efa-elementor-pro' => '1',
         'efa-elementor' => '1',
         'efa-all-font' => '1',
-        'efa-zarinpal-button' => '1'
+        'efa-zarinpal-button' => '1',
+        'efa-datepicker' => '1',
+        'efa-aparat-video' => '1',
+        'efa-neshan-map' => '1'
     ];
 
     /** @var array Plugin options */

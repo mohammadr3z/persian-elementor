@@ -4,7 +4,7 @@ if (!defined('ABSPATH')) {
 }
 
 // Register settings
-add_action('admin_init', function(): void {
+add_action('admin_init', function (): void {
     register_setting(
         'persian_elementor_group',
         'persian_elementor',
@@ -13,10 +13,10 @@ add_action('admin_init', function(): void {
 });
 
 // Add settings page
-add_action('admin_menu', function(): void {
+add_action('admin_menu', function (): void {
     $page_title = (get_locale() === 'fa_IR') ? 'تنظیمات المنتور فارسی' : 'Persian Elementor Settings';
     $menu_title = (get_locale() === 'fa_IR') ? 'المنتور فارسی' : 'Persian Elementor';
-    
+
     add_menu_page(
         $page_title,
         $menu_title,
@@ -28,12 +28,13 @@ add_action('admin_menu', function(): void {
     );
 });
 
-function persian_elementor_settings_page(): void {
+function persian_elementor_settings_page(): void
+{
     // Handle form submission
     if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['persian_elementor'])) {
         // Verify user has permission to manage options
-        if ( ! current_user_can( 'manage_options' ) ) {
-            wp_die( esc_html__( 'شما اجازه دسترسی به این صفحه را ندارید.', 'persian-elementor' ) );
+        if (! current_user_can('manage_options')) {
+            wp_die(esc_html__('شما اجازه دسترسی به این صفحه را ندارید.', 'persian-elementor'));
         }
         check_admin_referer('persian_elementor_nonce');
         $new_options = array_map('sanitize_text_field', $_POST['persian_elementor']);
@@ -72,9 +73,9 @@ function persian_elementor_settings_page(): void {
 
     // Add Widget Settings section
     $widget_fields = [
-        'efa-form-fields' => [
-            'label' => 'فیلد فرم تاریخ شمسی',
-            'desc' => 'با فعال کردن این گزینه، فیلد تاریخ شمسی به فرم‌های المنتور اضافه می‌شود.',
+        'efa-datepicker' => [
+            'label' => 'تقویم شمسی',
+            'desc' => 'با فعال کردن این گزینه، تقویم شمسی در ویرایشگر المنتور و فیلد تاریخ شمسی در فرم‌ها فعال می‌شود.',
             'icon' => 'dashicons-calendar-alt',
         ],
         'efa-aparat-video' => [
@@ -88,14 +89,14 @@ function persian_elementor_settings_page(): void {
             'icon' => 'dashicons-location-alt',
         ],
         'efa-zarinpal-button' => [
-			'label' => 'ویجت دکمه زرین‌پال',
+            'label' => 'ویجت دکمه زرین‌پال',
             'desc' => 'با فعال کردن این گزینه، امکان اتصال به درگاه پرداخت زرین‌پال در المنتور اضافه می‌شود.',
             'icon' => 'dashicons-money-alt',
         ],
     ];
 
     $plugin_url = plugin_dir_url(dirname(__FILE__));
-    
+
     // Enqueue WordPress core CSS and admin options CSS
     wp_enqueue_style('dashicons');
     wp_enqueue_style(
@@ -103,24 +104,24 @@ function persian_elementor_settings_page(): void {
         $plugin_url . 'assets/css/admin-options.css',
         ['dashicons']
     );
-    ?>
+?>
     <div class="wrap persian-elementor-settings">
 
         <div class="persian-elementor-header">
             <div class="persian-elementor-header-main">
-                <div class="persian-elementor-logo">
-                    <img src="<?php echo esc_url($plugin_url . 'assets/images/icon-256x256.png') ?>" alt="Persian Elementor" />
-                </div>
                 <div class="persian-elementor-header-title">
                     <h4>تنظیمات المنتور فارسی</h4>
                     <p style="color: #6d7882; font-size: 14px; margin: 15px 0 0;">
-                        در این صفحه می‌توانید تنظیمات و امکانات افزونه المنتور فارسی را مدیریت کنید. گزینه‌های زیر به شما کمک می‌کنند تا تجربه کار با المنتور را برای سایت‌های فارسی بهبود دهید و قابلیت‌های بیشتری را فعال یا غیرفعال کنید.
+                        در این صفحه می‌توانید تنظیمات و امکانات افزونه المنتور فارسی را مدیریت کنید. گزینه‌های زیر به بهبود کار با المنتور در سایت‌های فارسی و مدیریت قابلیت‌ها کمک می‌کنند.
                     </p>
                 </div>
                 <!-- بخش نمایش نسخه افزونه -->
                 <div class="persian-elementor-version">
                     <?php printf(esc_html__('Version %s', 'persian-elementor'), \PersianElementor\PersianElementorCore::instance()->get_version()); ?>
                 </div>
+            </div>
+            <div class="persian-elementor-logo">
+                <img src="<?php echo esc_url($plugin_url . 'assets/images/icon-256x256.png') ?>" alt="Persian Elementor" />
             </div>
         </div>
 
@@ -133,7 +134,7 @@ function persian_elementor_settings_page(): void {
 
                 <form method="post" action="<?php echo esc_url(admin_url('admin.php?page=persian_elementor')); ?>">
                     <?php wp_nonce_field('persian_elementor_nonce'); ?>
-                    
+
                     <div class="persian-elementor-card">
                         <div class="persian-elementor-card-header">
                             <h4>ویژگی ها</h4>
@@ -159,7 +160,7 @@ function persian_elementor_settings_page(): void {
                             <?php endforeach; ?>
                         </div>
                     </div>
-                    
+
                     <!-- New Widget Settings Section -->
                     <div class="persian-elementor-card">
                         <div class="persian-elementor-card-header">
@@ -186,7 +187,7 @@ function persian_elementor_settings_page(): void {
                             <?php endforeach; ?>
                         </div>
                     </div>
-                    
+
                     <button type="submit" class="persian-elementor-submit">ذخیره تنظیمات</button>
                 </form>
             </div>
@@ -195,11 +196,11 @@ function persian_elementor_settings_page(): void {
                 <div class="persian-elementor-premium-ad">
                     <div class="premium-ad-content">
                         <h5>نسخه پریمیوم المنتور فارسی</h5>
-                            <p>با خرید نسخه پریمیوم به ۳۱ فونت فارسی حرفه‌ای دسترسی داشته باشید.</p>
+                        <p>با خرید نسخه پریمیوم به ۳۱ فونت فارسی حرفه‌ای دسترسی داشته باشید.</p>
                         <a href="#" target="_blank" class="premium-ad-button">خرید نسخه پریمیوم</a>
                     </div>
                 </div>
-                
+
                 <div style="margin-top: 20px;">
                     <div class="persian-elementor-premium-ad" style="background: linear-gradient(135deg, #255AFA 0%, #6523FB 100%);">
                         <div class="premium-ad-content">
@@ -209,37 +210,37 @@ function persian_elementor_settings_page(): void {
                         </div>
                     </div>
                 </div>
-                
+
                 <div style="margin-top: 20px;">
                     <div class="persian-elementor-premium-ad" style="background: #23282d;">
                         <div class="premium-ad-content">
                             <h5>فعال سازی تاریخ شمسی</h5>
                             <p>برای فعال سازی تاریخ شمسی و استفاده از تقویم شمسی در وردپرس، افزونه تقویم فارسی را نصب کنید.</p>
                             <?php
-                                $plugin_slug = 'persian-calendar';
-                                $install_url = wp_nonce_url(
-                                    self_admin_url('update.php?action=install-plugin&plugin=' . $plugin_slug),
-                                    'install-plugin_' . $plugin_slug
-                                );
-                                $activate_url = wp_nonce_url(
-                                    self_admin_url('plugins.php?action=activate&plugin=' . $plugin_slug . '/' . $plugin_slug . '.php'),
-                                    'activate-plugin_' . $plugin_slug . '/' . $plugin_slug . '.php'
-                                );
+                            $plugin_slug = 'persian-calendar';
+                            $install_url = wp_nonce_url(
+                                self_admin_url('update.php?action=install-plugin&plugin=' . $plugin_slug),
+                                'install-plugin_' . $plugin_slug
+                            );
+                            $activate_url = wp_nonce_url(
+                                self_admin_url('plugins.php?action=activate&plugin=' . $plugin_slug . '/' . $plugin_slug . '.php'),
+                                'activate-plugin_' . $plugin_slug . '/' . $plugin_slug . '.php'
+                            );
 
-                                if ( ! function_exists( 'get_plugins' ) ) {
-                                    require_once ABSPATH . 'wp-admin/includes/plugin.php';
-                                }
-                                $all_plugins = get_plugins();
+                            if (! function_exists('get_plugins')) {
+                                require_once ABSPATH . 'wp-admin/includes/plugin.php';
+                            }
+                            $all_plugins = get_plugins();
 
-                                if ( array_key_exists( $plugin_slug . '/' . $plugin_slug . '.php', $all_plugins ) ) {
-                                    if ( is_plugin_active( $plugin_slug . '/' . $plugin_slug . '.php' ) ) {
-                                        echo '<a href="https://wordpress.org/plugins/persian-calendar/" target="_blank" class="premium-ad-button" style="color: #23282d;">مشاهده افزونه</a>';
-                                    } else {
-                                        echo '<a href="' . esc_url( $activate_url ) . '" class="premium-ad-button" style="color: #23282d;">فعال سازی</a>';
-                                    }
+                            if (array_key_exists($plugin_slug . '/' . $plugin_slug . '.php', $all_plugins)) {
+                                if (is_plugin_active($plugin_slug . '/' . $plugin_slug . '.php')) {
+                                    echo '<a href="https://wordpress.org/plugins/persian-calendar/" target="_blank" class="premium-ad-button" style="color: #23282d;">مشاهده افزونه</a>';
                                 } else {
-                                    echo '<a href="' . esc_url( $install_url ) . '" class="premium-ad-button" style="color: #23282d;">نصب افزونه</a>';
+                                    echo '<a href="' . esc_url($activate_url) . '" class="premium-ad-button" style="color: #23282d;">فعال سازی</a>';
                                 }
+                            } else {
+                                echo '<a href="' . esc_url($install_url) . '" class="premium-ad-button" style="color: #23282d;">نصب افزونه</a>';
+                            }
                             ?>
                         </div>
                     </div>
@@ -247,5 +248,5 @@ function persian_elementor_settings_page(): void {
             </div>
         </div>
     </div>
-    <?php
+<?php
 }

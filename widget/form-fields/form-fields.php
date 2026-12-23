@@ -19,7 +19,7 @@ class Persian_Elementor_Form_Fields {
     public static function init() {
         // Check if form fields are enabled in settings
         $options = get_option('persian_elementor', []);
-        if (!($options['efa-form-fields'] ?? true)) {
+        if (!($options['efa-datepicker'] ?? true)) {
             return;
         }
         
@@ -45,8 +45,8 @@ class Persian_Elementor_Form_Fields {
      * @return void
      */
     public static function register_atomic_widgets( $widgets_manager ) {
-        // Ensure Atomic Widget base class exists (requires Elementor 4.0.0+)
-        if ( ! class_exists( 'Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Widget_Base' ) ) {
+        // Ensure Atomic Widget base class exists (requires Elementor 4.0.0+) and Atomic Widgets are active
+        if ( ! class_exists( 'Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Widget_Base' ) || ! ( class_exists( '\Elementor\Modules\AtomicWidgets\Module' ) && \Elementor\Modules\AtomicWidgets\Module::is_active() ) ) {
             return;
         }
 

@@ -73,35 +73,69 @@
     }
 
     /**
+     * Convert Gregorian date string to Jalali date string
+     */
+    function gregorianToJalaliString(gregStr) {
+        if (!gregStr || typeof PersianElementorDateConverter === 'undefined') return gregStr;
+        var parts = gregStr.trim().split(' ');
+        var datePart = parts[0] || '';
+        var timePart = parts[1] || '';
+
+        var dParts = datePart.split(/[\/\-]/);
+        if (dParts.length === 3) {
+            var gy = parseInt(dParts[0], 10);
+            var gm = parseInt(dParts[1], 10);
+            var gd = parseInt(dParts[2], 10);
+            if (gy > 1700) {
+                var jalali = PersianElementorDateConverter.gregorianToJalali(gy, gm, gd);
+                if (jalali[0] > 0) {
+                    var jStr = jalali[0] + '-' +
+                        String(jalali[1]).padStart(2, '0') + '-' +
+                        String(jalali[2]).padStart(2, '0');
+                    if (timePart) {
+                        jStr += ' ' + timePart;
+                    }
+                    return jStr;
+                }
+            }
+        }
+        return gregStr;
+    }
+
+    /**
      * Show calendar popup
      */
-    function showCalendar(input) {
+    function showCalendar(displayInput, realInput) {
+        if (!realInput) realInput = displayInput;
         if (typeof PersianElementorCalendar === 'undefined') {
             console.error('Persian Elementor: PersianElementorCalendar not loaded');
             return;
         }
 
+        // Suppress native Flatpickr popup if active
+        suppressFlatpickr(realInput);
+
         // If already open for a different input, close it first
-        if (isCalendarOpen() && currentInput !== input) {
+        if (isCalendarOpen() && currentInput !== displayInput) {
             hideCalendar();
         }
 
         // If already open for this input, don't reopen
-        if (isCalendarOpen() && currentInput === input) {
+        if (isCalendarOpen() && currentInput === displayInput) {
             return;
         }
 
         var popup = getOrCreatePopup();
         
         // Find parent popup to avoid triggering click-outside close handlers
-        var parentPopup = input.closest('.elementor-popup-modal, .jet-popup, .dialog-widget, .jet-popup-container');
+        var parentPopup = displayInput.closest('.elementor-popup-modal, .jet-popup, .dialog-widget, .jet-popup-container');
         if (parentPopup) {
             parentPopup.appendChild(popup);
         } else if (popup.parentNode !== document.body) {
             document.body.appendChild(popup);
         }
 
-        currentInput = input;
+        currentInput = displayInput;
         lastOpenTime = Date.now();
 
         // Clear previous calendar and destroy instance
@@ -114,19 +148,60 @@
         }
         popup.innerHTML = '';
 
-        // Parse existing value if any (format: YYYY/MM/DD)
-        var targetInput = input;
+        // Check if field is an Elementor Editor Panel Control (inside editor sidebar/panel)
+        var isEditorControl = realInput.hasAttribute('data-setting') ||
+                             (realInput.closest && realInput.closest('.elementor-control-input-wrapper, .elementor-control'));
+        
+        var enableTime = false;
+        var enableTimeAttr = realInput.getAttribute('data-enable-time');
+        var settingAttr = realInput.getAttribute('data-setting') || '';
+        var dateFormat = realInput.getAttribute('data-date-format') || realInput.getAttribute('placeholder') || '';
+        var existingVal = realInput.value ? realInput.value.trim() : '';
+
+        if (enableTimeAttr === 'true' || enableTimeAttr === '1') {
+            enableTime = true;
+        } else if (enableTimeAttr === 'false' || enableTimeAttr === '0') {
+            enableTime = false;
+        } else if (settingAttr === 'due_date' || realInput.classList.contains('elementor-time-field')) {
+            enableTime = true;
+        } else if (dateFormat && /[HiGgK:]/.test(dateFormat)) {
+            enableTime = true;
+        } else if (existingVal && existingVal.indexOf(':') !== -1) {
+            enableTime = true;
+        } else {
+            enableTime = false;
+        }
+
+        // Parse existing value from realInput
         var selectedDate = new Date();
-        var existingValue = targetInput.value;
-        if (existingValue && typeof PersianElementorDateConverter !== 'undefined') {
-            var parts = existingValue.split('/');
-            if (parts.length === 3) {
-                var jy = parseInt(parts[0], 10);
-                var jm = parseInt(parts[1], 10);
-                var jd = parseInt(parts[2], 10);
-                var gregorian = PersianElementorDateConverter.jalaliToGregorian(jy, jm, jd);
-                if (gregorian[0] > 0) {
-                    selectedDate = new Date(gregorian[0], gregorian[1] - 1, gregorian[2]);
+        var selectedHour = selectedDate.getHours();
+        var selectedMinute = selectedDate.getMinutes();
+
+        if (existingVal && typeof PersianElementorDateConverter !== 'undefined') {
+            var parts = existingVal.split(' ');
+            var datePart = parts[0] || '';
+            var timePart = parts[1] || '';
+
+            if (timePart) {
+                var tParts = timePart.split(':');
+                if (tParts.length >= 2) {
+                    selectedHour = parseInt(tParts[0], 10) || 0;
+                    selectedMinute = parseInt(tParts[1], 10) || 0;
+                }
+            }
+
+            var dParts = datePart.split(/[\/\-]/);
+            if (dParts.length === 3) {
+                var y = parseInt(dParts[0], 10);
+                var m = parseInt(dParts[1], 10);
+                var d = parseInt(dParts[2], 10);
+                if (y > 1700) {
+                    selectedDate = new Date(y, m - 1, d, selectedHour, selectedMinute);
+                } else if (y > 1300) {
+                    var gregorian = PersianElementorDateConverter.jalaliToGregorian(y, m, d);
+                    if (gregorian[0] > 0) {
+                        selectedDate = new Date(gregorian[0], gregorian[1] - 1, gregorian[2], selectedHour, selectedMinute);
+                    }
                 }
             }
         }
@@ -134,22 +209,66 @@
         // Create calendar with closure for this specific input
         var calendar = new PersianElementorCalendar(popup, {
             selectedDate: selectedDate,
-            title: 'انتخاب تاریخ',
+            enableTime: enableTime,
+            selectedHour: selectedHour,
+            selectedMinute: selectedMinute,
+            title: enableTime ? 'انتخاب تاریخ و زمان' : 'انتخاب تاریخ',
             showCloseButton: true,
             onDateSelect: function (dateInfo) {
                 var jalali = dateInfo.jalali;
-                var formatted = jalali.year + '/' +
+                var gregorian = dateInfo.gregorian;
+
+                // Format Jalali string (YYYY/MM/DD or YYYY/MM/DD HH:mm)
+                var jFormatted = jalali.year + '/' +
                     String(jalali.month).padStart(2, '0') + '/' +
                     String(jalali.day).padStart(2, '0');
+                if (enableTime) {
+                    jFormatted += ' ' + String(jalali.hour).padStart(2, '0') + ':' +
+                        String(jalali.minute).padStart(2, '0');
+                }
 
-                // Use the captured targetInput reference
-                targetInput.value = formatted;
+                if (isEditorControl) {
+                    // For Editor Panel Controls (e.g., Countdown due_date):
+                    // Gregorian value for realInput (Elementor model)
+                    var gFormatted = gregorian.year + '-' +
+                        String(gregorian.month).padStart(2, '0') + '-' +
+                        String(gregorian.day).padStart(2, '0');
+                    if (enableTime) {
+                        gFormatted += ' ' + String(jalali.hour).padStart(2, '0') + ':' +
+                            String(jalali.minute).padStart(2, '0');
+                    }
 
-                // Trigger change event
-                var event = new Event('change', { bubbles: true });
-                targetInput.dispatchEvent(event);
+                    // Jalali string (YYYY-MM-DD) for displayInput mirror
+                    var jDisplay = jalali.year + '-' +
+                        String(jalali.month).padStart(2, '0') + '-' +
+                        String(jalali.day).padStart(2, '0');
+                    if (enableTime) {
+                        jDisplay += ' ' + String(jalali.hour).padStart(2, '0') + ':' +
+                            String(jalali.minute).padStart(2, '0');
+                    }
 
-                hideCalendar();
+                    if (displayInput !== realInput) {
+                        displayInput.value = jDisplay;
+                    }
+                    realInput.value = gFormatted;
+                } else {
+                    // For Form Fields / Frontend: set realInput value directly to Jalali date!
+                    realInput.value = jFormatted;
+                }
+
+                // Trigger change and input events on realInput
+                var eventInput = new Event('input', { bubbles: true });
+                var eventChange = new Event('change', { bubbles: true });
+                realInput.dispatchEvent(eventInput);
+                realInput.dispatchEvent(eventChange);
+
+                if (window.jQuery) {
+                    window.jQuery(realInput).trigger('input').trigger('change');
+                }
+
+                if (!enableTime) {
+                    hideCalendar();
+                }
             },
             onClose: function () {
                 hideCalendar();
@@ -170,10 +289,13 @@
 
         // Show popup
         popup.style.display = 'block';
-        positionPopup(input);
+        positionPopup(displayInput);
 
         // Mark input as active
-        input.setAttribute('data-calendar-open', 'true');
+        displayInput.setAttribute('data-calendar-open', 'true');
+
+        // Ensure outside-click listeners are attached to preview canvas iframe
+        attachAllIframeListeners();
     }
 
     /**
@@ -191,33 +313,89 @@
     }
 
     /**
+     * Suppress native Flatpickr popup for target input only
+     */
+    function suppressFlatpickr(input) {
+        if (!input) return;
+        if (input._flatpickr) {
+            try {
+                input._flatpickr.close();
+                if (input._flatpickr.calendarContainer) {
+                    input._flatpickr.calendarContainer.style.display = 'none';
+                }
+            } catch (ex) {}
+        }
+    }
+
+    /**
      * Initialize a single date field
      */
     function initPersianDateField(inputOrId) {
-        var input = typeof inputOrId === 'string' ?
+        var realInput = typeof inputOrId === 'string' ?
             document.getElementById(inputOrId) : inputOrId;
 
-        if (!input) return false;
-        if (input.getAttribute('data-persian-date-initialized')) return true;
+        if (!realInput || realInput.hasAttribute('data-persian-date-initialized')) return false;
 
-        input.setAttribute('data-persian-date-initialized', 'true');
+        // Skip if this is already a display input created by us
+        if (realInput.hasAttribute('data-persian-display-input')) return false;
 
-        // Only use click event, not focus
-        input.addEventListener('click', function (e) {
+        realInput.setAttribute('data-persian-date-initialized', 'true');
+
+        var displayInput = realInput;
+
+        // ONLY create visual display mirror for Editor Panel Controls (sidebar/panel options)!
+        var isEditorControl = realInput.hasAttribute('data-setting') ||
+                              (realInput.closest && realInput.closest('.elementor-control-input-wrapper, .elementor-control'));
+
+        if (isEditorControl && realInput.parentNode) {
+            displayInput = document.createElement('input');
+            displayInput.type = 'text';
+            displayInput.className = realInput.className + ' persian-datepicker-display';
+            displayInput.placeholder = realInput.placeholder || '';
+            if (realInput.hasAttribute('readonly')) {
+                displayInput.setAttribute('readonly', 'readonly');
+            }
+            displayInput.setAttribute('data-persian-display-input', 'true');
+            displayInput.setAttribute('data-persian-date-initialized', 'true');
+
+            // Hide real input visually (keep in DOM for Elementor model)
+            realInput.style.display = 'none';
+
+            // Insert displayInput right before realInput in DOM
+            realInput.parentNode.insertBefore(displayInput, realInput);
+
+            // Sync initial value: Convert Gregorian value from realInput to Jalali for displayInput
+            if (realInput.value) {
+                displayInput.value = gregorianToJalaliString(realInput.value);
+            }
+
+            // Sync changes if realInput value is updated programmatically
+            realInput.addEventListener('change', function () {
+                displayInput.value = gregorianToJalaliString(realInput.value);
+            });
+        }
+
+        // Suppress native flatpickr on realInput
+        suppressFlatpickr(realInput);
+
+        var blockFlatpickr = function (e) {
+            suppressFlatpickr(realInput);
+        };
+
+        displayInput.addEventListener('focus', blockFlatpickr, true);
+        displayInput.addEventListener('mousedown', blockFlatpickr, true);
+
+        // Click handler to toggle Jalali calendar
+        displayInput.addEventListener('click', function (e) {
             e.preventDefault();
             e.stopPropagation();
+            suppressFlatpickr(realInput);
 
-            // Toggle calendar
-            if (isCalendarOpen() && currentInput === input) {
+            if (isCalendarOpen() && currentInput === displayInput) {
                 hideCalendar();
             } else {
-                showCalendar(input);
+                showCalendar(displayInput, realInput);
             }
-        });
-
-        // Prevent focus from doing anything
-        input.addEventListener('focus', function (e) {
-            // Don't auto-open on focus, only on click
         });
 
         return true;
@@ -227,52 +405,160 @@
      * Initialize all date fields on page
      */
     function initAllDateFields() {
-        var fields = document.querySelectorAll('[data-persian-date]:not([data-persian-date-initialized])');
+        var selectorList = [
+            '[data-persian-date]:not([data-persian-date-initialized])'
+        ];
+        if (window.persianElementorDatepickerEnabled) {
+            selectorList.push('.elementor-date-time-picker:not([data-persian-date-initialized])');
+            selectorList.push('.flatpickr:not([data-persian-date-initialized])');
+            selectorList.push('input[data-setting="due_date"]:not([data-persian-date-initialized])');
+        }
+        var selector = selectorList.join(',');
+        var fields = document.querySelectorAll(selector);
         fields.forEach(function (field) {
             initPersianDateField(field);
         });
     }
 
     /**
-     * Close calendar when clicking outside
+     * Close calendar when clicking outside in parent document
      */
-    document.addEventListener('click', function (e) {
+    function handleOutsideClick(e) {
         if (!isCalendarOpen()) return;
 
         // Don't close if clicked within 100ms of opening (prevents race condition)
         if (Date.now() - lastOpenTime < 100) return;
 
         // Don't close if clicking inside calendar
-        if (calendarPopup.contains(e.target)) return;
+        if (calendarPopup && calendarPopup.contains(e.target)) return;
 
         // Don't close if clicking the input that opened it
-        if (currentInput && e.target === currentInput) return;
+        if (currentInput && (e.target === currentInput || currentInput.contains(e.target))) return;
 
         hideCalendar();
-    });
+    }
+
+    /**
+     * Close calendar when clicking or interacting inside any preview iframe (e.g. Elementor canvas)
+     */
+    function handleIframeInteraction() {
+        if (!isCalendarOpen()) return;
+
+        // Don't close if clicked within 100ms of opening (prevents race condition)
+        if (Date.now() - lastOpenTime < 100) return;
+
+        hideCalendar();
+    }
+
+
+    /**
+     * Attach outside-click listeners to all iframes (Elementor preview canvas, etc.)
+     */
+    function attachAllIframeListeners() {
+        try {
+            var iframes = document.querySelectorAll('iframe');
+            iframes.forEach(function (iframe) {
+                try {
+                    var iframeDoc = iframe.contentDocument || (iframe.contentWindow && iframe.contentWindow.document);
+                    if (iframeDoc) {
+                        ['pointerdown', 'mousedown', 'click', 'touchstart'].forEach(function (evt) {
+                            iframeDoc.removeEventListener(evt, handleIframeInteraction, true);
+                            iframeDoc.addEventListener(evt, handleIframeInteraction, true);
+                        });
+                    }
+                    iframe.removeEventListener('load', attachAllIframeListeners);
+                    iframe.addEventListener('load', attachAllIframeListeners);
+                } catch (ex) {
+                    // Cross-origin iframe security restriction, safe to ignore
+                }
+            });
+        } catch (e) {}
+    }
+
+    /**
+     * Hook into Elementor Editor events to close calendar on selection / panel changes
+     */
+    var elementorHooksAttached = false;
+    function initElementorEditorIntegration() {
+        var el = window.elementor || (window.top && window.top.elementor);
+        if (!el || elementorHooksAttached) return;
+        elementorHooksAttached = true;
+
+        if (el.on) {
+            try {
+                el.on('preview:loaded', function () {
+                    attachAllIframeListeners();
+                    hideCalendar();
+                });
+                el.on('panel:open_editor', function () {
+                    hideCalendar();
+                });
+            } catch (e) {}
+        }
+
+        if (el.channels && el.channels.editor) {
+            try {
+                el.channels.editor.on('section:activated', hideCalendar);
+                el.channels.editor.on('element:selected', hideCalendar);
+            } catch (e) {}
+        }
+
+        if (el.selection && typeof el.selection.on === 'function') {
+            try {
+                el.selection.on('change', hideCalendar);
+            } catch (e) {}
+        }
+    }
+
+    // Attach document-level outside click and key listeners
+    document.addEventListener('click', handleOutsideClick);
+    document.addEventListener('pointerdown', handleOutsideClick, true);
 
     // Initialize when DOM is ready
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function () {
             initAllDateFields();
+            attachAllIframeListeners();
+            initElementorEditorIntegration();
         });
     } else {
         initAllDateFields();
+        attachAllIframeListeners();
+        initElementorEditorIntegration();
     }
 
-    // MutationObserver for dynamic content
+    // Also listen for Elementor initialization event
+    window.addEventListener('elementor/init', initElementorEditorIntegration);
+    if (typeof window !== 'undefined' && window.jQuery) {
+        window.jQuery(window).on('elementor:init', initElementorEditorIntegration);
+    }
+
+    // MutationObserver for dynamic content & Elementor panel changes
     var observer = new MutationObserver(function (mutations) {
+        // Auto-close if the input that opened the calendar was removed from DOM
+        if (isCalendarOpen() && currentInput && !document.body.contains(currentInput)) {
+            hideCalendar();
+        }
+
         var shouldReinit = false;
 
         mutations.forEach(function (mutation) {
             if (mutation.type === 'childList') {
                 mutation.addedNodes.forEach(function (node) {
                     if (node.nodeType === Node.ELEMENT_NODE) {
-                        if (node.matches && node.matches('[data-persian-date]')) {
-                            shouldReinit = true;
-                        } else if (node.querySelector && node.querySelector('[data-persian-date]')) {
-                            shouldReinit = true;
+                        if (node.tagName === 'IFRAME' || (node.querySelector && node.querySelector('iframe'))) {
+                            attachAllIframeListeners();
                         }
+                        var hasMatch = false;
+                        if (node.matches) {
+                            if (node.matches('[data-persian-date]')) hasMatch = true;
+                            if (window.persianElementorDatepickerEnabled && (node.matches('.elementor-date-time-picker') || node.matches('.flatpickr') || node.matches('input[data-setting="due_date"]'))) hasMatch = true;
+                        }
+                        if (!hasMatch && node.querySelector) {
+                            if (node.querySelector('[data-persian-date]')) hasMatch = true;
+                            if (window.persianElementorDatepickerEnabled && node.querySelector('.elementor-date-time-picker, .flatpickr, input[data-setting="due_date"]')) hasMatch = true;
+                        }
+                        if (hasMatch) shouldReinit = true;
                     }
                 });
             }

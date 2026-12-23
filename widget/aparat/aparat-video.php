@@ -513,7 +513,7 @@ class Persian_Elementor_Aparat_Integration
      */
     public function register_atomic_widget($widgets_manager)
     {
-        if (! class_exists('Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Widget_Base')) {
+        if (! class_exists('Elementor\Modules\AtomicWidgets\Elements\Base\Atomic_Widget_Base') || ! (class_exists('\Elementor\Modules\AtomicWidgets\Module') && \Elementor\Modules\AtomicWidgets\Module::is_active())) {
             return;
         }
 

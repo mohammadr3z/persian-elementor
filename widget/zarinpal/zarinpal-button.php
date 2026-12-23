@@ -705,7 +705,7 @@ class ZarinPal_Button extends Widget_Base {
 							<span>-</span>
 							<span class="zarinpal-product-price">{{ formattedPrice }}</span>
 						<# } else { #>
-							{{{ settings.button_text }}} <# /* Use triple braces for HTML entities */ #>
+							{{ settings.button_text }}
 						<# } #>
 					</span>
 

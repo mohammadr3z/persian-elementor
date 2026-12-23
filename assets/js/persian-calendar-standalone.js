@@ -229,6 +229,90 @@
       border: none !important;
     }
 
+    /* Time Picker Styles (Inputs with Up/Down Arrows) */
+    .persian-calendar-time-picker {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      margin-top: 10px !important;
+      padding-top: 10px !important;
+      border-top: 1px solid #eee !important;
+      direction: rtl !important;
+    }
+    .persian-calendar-time-title {
+      font-size: 13px !important;
+      font-weight: 600 !important;
+      color: #333 !important;
+      margin-left: 2px !important;
+    }
+    .persian-calendar-time-box {
+      display: inline-flex !important;
+      align-items: center !important;
+      border: 1px solid #ccc !important;
+      border-radius: 6px !important;
+      background: #fff !important;
+      overflow: hidden !important;
+      height: 32px !important;
+      direction: ltr !important;
+    }
+    .persian-calendar-time-input {
+      width: 36px !important;
+      height: 100% !important;
+      border: none !important;
+      outline: none !important;
+      background: transparent !important;
+      text-align: center !important;
+      font-size: 14px !important;
+      font-weight: 600 !important;
+      color: #1e1e1e !important;
+      font-family: inherit !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      -moz-appearance: textfield !important;
+    }
+    .persian-calendar-time-input::-webkit-outer-spin-button,
+    .persian-calendar-time-input::-webkit-inner-spin-button {
+      -webkit-appearance: none !important;
+      margin: 0 !important;
+    }
+    .persian-calendar-time-arrows {
+      display: flex !important;
+      flex-direction: column !important;
+      height: 100% !important;
+      width: 18px !important;
+      border-left: 1px solid #eee !important;
+      background: #f9f9f9 !important;
+    }
+    .persian-calendar-time-arrow {
+      flex: 1 !important;
+      border: none !important;
+      background: transparent !important;
+      cursor: pointer !important;
+      font-size: 8px !important;
+      color: #555 !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      line-height: 1 !important;
+      user-select: none !important;
+      transition: background-color 0.1s ease, color 0.1s ease !important;
+    }
+    .persian-calendar-time-arrow:hover {
+      background-color: #eef2ff !important;
+      color: #3858e9 !important;
+    }
+    .persian-calendar-time-arrow:active {
+      background-color: #e0e7ff !important;
+    }
+    .persian-calendar-time-separator {
+      font-weight: bold !important;
+      font-size: 16px !important;
+      color: #333 !important;
+    }
+
     @media (max-width: 480px) {
       .persian-calendar-wrapper { max-width: 100%; margin: 0 auto; }
     }
@@ -356,6 +440,9 @@
       this.container = container;
       this.options = {
         selectedDate: (options.selectedDate instanceof Date) ? options.selectedDate : new Date(),
+        enableTime: !!options.enableTime,
+        selectedHour: typeof options.selectedHour === 'number' ? options.selectedHour : null,
+        selectedMinute: typeof options.selectedMinute === 'number' ? options.selectedMinute : null,
         onDateSelect: (typeof options.onDateSelect === 'function') ? options.onDateSelect : () => { },
         onClose: (typeof options.onClose === 'function') ? options.onClose : () => { },
         title: options.title || 'انتخاب تاریخ',
@@ -369,6 +456,8 @@
       this.currentYear = jy;
       this.currentMonth = jm;
       this.selectedDate = { year: jy, month: jm, day: jd };
+      this.selectedHour = this.options.selectedHour !== null ? this.options.selectedHour : initialDate.getHours();
+      this.selectedMinute = this.options.selectedMinute !== null ? this.options.selectedMinute : initialDate.getMinutes();
       this.viewMode = 'days';
       this._boundClickHandler = null;
       this.render();
@@ -516,6 +605,96 @@
         datePicker.appendChild(body);
         const daysContainer = body.querySelector('.persian-calendar-days');
         daysContainer.appendChild(this.createDaysFragment());
+
+        if (this.options.enableTime) {
+          const timePicker = document.createElement('div');
+          timePicker.className = 'persian-calendar-time-picker';
+
+          const hStr = String(this.selectedHour).padStart(2, '0');
+          const mStr = String(this.selectedMinute).padStart(2, '0');
+
+          timePicker.innerHTML = `
+            <span class="persian-calendar-time-title">زمان:</span>
+            <div class="persian-calendar-time-box">
+              <input type="number" class="persian-calendar-time-input persian-calendar-minute-input" min="0" max="59" value="${mStr}" dir="ltr">
+              <div class="persian-calendar-time-arrows">
+                <button type="button" class="persian-calendar-time-arrow arrow-up-minute" tabindex="-1">▲</button>
+                <button type="button" class="persian-calendar-time-arrow arrow-down-minute" tabindex="-1">▼</button>
+              </div>
+            </div>
+            <span class="persian-calendar-time-separator">:</span>
+            <div class="persian-calendar-time-box">
+              <input type="number" class="persian-calendar-time-input persian-calendar-hour-input" min="0" max="23" value="${hStr}" dir="ltr">
+              <div class="persian-calendar-time-arrows">
+                <button type="button" class="persian-calendar-time-arrow arrow-up-hour" tabindex="-1">▲</button>
+                <button type="button" class="persian-calendar-time-arrow arrow-down-hour" tabindex="-1">▼</button>
+              </div>
+            </div>
+          `;
+
+          datePicker.appendChild(timePicker);
+
+          const hourInput = timePicker.querySelector('.persian-calendar-hour-input');
+          const minInput = timePicker.querySelector('.persian-calendar-minute-input');
+          const upHour = timePicker.querySelector('.arrow-up-hour');
+          const downHour = timePicker.querySelector('.arrow-down-hour');
+          const upMin = timePicker.querySelector('.arrow-up-minute');
+          const downMin = timePicker.querySelector('.arrow-down-minute');
+
+          const updateHour = (val) => {
+            let h = parseInt(val, 10);
+            if (isNaN(h)) h = 0;
+            if (h > 23) h = 0;
+            if (h < 0) h = 23;
+            this.selectedHour = h;
+            hourInput.value = String(h).padStart(2, '0');
+            this.notifyDateChange();
+          };
+
+          const updateMin = (val) => {
+            let m = parseInt(val, 10);
+            if (isNaN(m)) m = 0;
+            if (m > 59) m = 0;
+            if (m < 0) m = 59;
+            this.selectedMinute = m;
+            minInput.value = String(m).padStart(2, '0');
+            this.notifyDateChange();
+          };
+
+          hourInput.addEventListener('change', (e) => updateHour(e.target.value));
+          hourInput.addEventListener('input', (e) => {
+            if (e.target.value.length >= 2) updateHour(e.target.value);
+          });
+
+          minInput.addEventListener('change', (e) => updateMin(e.target.value));
+          minInput.addEventListener('input', (e) => {
+            if (e.target.value.length >= 2) updateMin(e.target.value);
+          });
+
+          upHour.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            updateHour(this.selectedHour + 1);
+          });
+
+          downHour.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            updateHour(this.selectedHour - 1);
+          });
+
+          upMin.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            updateMin(this.selectedMinute + 1);
+          });
+
+          downMin.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            updateMin(this.selectedMinute - 1);
+          });
+        }
       } else if (this.viewMode === 'months') {
         nav.innerHTML = `
           <button class="persian-calendar-prev-year" type="button" aria-label="سال قبل">‹</button>
@@ -581,12 +760,21 @@
 
     notifyDateChange() {
       const [gy, gm, gd] = jalaliToGregorian(this.selectedDate.year, this.selectedDate.month, this.selectedDate.day);
-      this.options.onDateSelect({ jalali: { ...this.selectedDate }, gregorian: { year: gy, month: gm, day: gd }, date: new Date(gy, gm - 1, gd) });
+      const hour = this.selectedHour || 0;
+      const minute = this.selectedMinute || 0;
+      const dateObj = new Date(gy, gm - 1, gd, hour, minute, 0);
+      this.options.onDateSelect({
+        jalali: { ...this.selectedDate, hour, minute },
+        gregorian: { year: gy, month: gm, day: gd, hour, minute },
+        date: dateObj
+      });
     }
 
     getSelectedDate() {
       const [gy, gm, gd] = jalaliToGregorian(this.selectedDate.year, this.selectedDate.month, this.selectedDate.day);
-      return new Date(gy, gm - 1, gd);
+      const hour = this.selectedHour || 0;
+      const minute = this.selectedMinute || 0;
+      return new Date(gy, gm - 1, gd, hour, minute, 0);
     }
 
     destroy() {

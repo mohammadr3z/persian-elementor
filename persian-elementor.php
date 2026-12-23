@@ -4,7 +4,7 @@
  * Plugin Name: المنتور فارسی
  * Plugin URI: 
  * Description: بسته کامل فارسی‌ساز المنتور با 13 فونت ایرانی، ترجمه المنتور و المنتور پرو، آیکون‌های ایرانی، تقویم شمسی، ویجت‌های نقشه نشان و آپارات.
- * Version: 2.8.2
+ * Version: 2.8.5
  * Author: المنتور فارسی
  * Author URI: 
  * Text Domain: persian-elementor
@@ -54,7 +54,7 @@ final class Persian_Elementor
     {
         define('PERSIAN_ELEMENTOR', plugin_dir_path(__FILE__));
         define('PERSIAN_ELEMENTOR_URL', plugin_dir_url(__FILE__));
-        define('PERSIAN_ELEMENTOR_VERSION', '2.8.2');
+        define('PERSIAN_ELEMENTOR_VERSION', '2.8.4');
     }
 
     public function load_textdomain()
@@ -70,33 +70,42 @@ final class Persian_Elementor
             'includes/fonts.php',
             'includes/icon.php',
             'includes/options.php',
+            'includes/submissions.php',
         ];
 
         // Load optional components based on settings
         $options = get_option('persian_elementor', []);
 
-        // Add form fields functionality if enabled (default to enabled if option doesn't exist)
-        if ($options['efa-form-fields'] ?? true) {
+        $is_active = function ($key) use ($options) {
+            if (!array_key_exists($key, $options)) {
+                return true;
+            }
+            return !empty($options[$key]) && $options[$key] !== '0' && $options[$key] !== 0;
+        };
+
+        // Add datepicker and form fields if enabled
+        if ($is_active('efa-datepicker')) {
+            $includes[] = 'includes/datepicker.php';
             $includes[] = 'widget/form-fields/form-fields.php';
         }
 
-        // Add Aparat video integration if enabled (default to enabled if option doesn't exist)
-        if ($options['efa-aparat-video'] ?? true) {
+        // Add Aparat video integration if enabled
+        if ($is_active('efa-aparat-video')) {
             $includes[] = 'widget/aparat/aparat-video.php';
         }
 
-        // Add Neshan map widget if enabled (default to enabled if option doesn't exist)
-        if ($options['efa-neshan-map'] ?? true) {
+        // Add Neshan map widget if enabled
+        if ($is_active('efa-neshan-map')) {
             $includes[] = 'widget/neshan/neshan-map.php';
         }
 
-        // Add typography control if enabled (default to enabled if option doesn't exist)
-        if ($options['efa-all-font'] ?? true) {
+        // Add typography control if enabled
+        if ($is_active('efa-all-font')) {
             $includes[] = 'widget/class-group-control-typography.php';
         }
 
-        // Add ZarinPal payment button if enabled (default to enabled if option doesn't exist)
-        if ($options['efa-zarinpal-button'] ?? true) {
+        // Add ZarinPal payment button if enabled
+        if ($is_active('efa-zarinpal-button')) {
             $includes[] = 'widget/zarinpal/zarinpal-handler.php';
             $includes[] = 'widget/zarinpal/zarinpal-register.php';
         }
